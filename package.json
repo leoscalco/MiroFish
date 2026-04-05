@@ -9,7 +9,12 @@
     "dev": "concurrently --kill-others -n \"backend,frontend\" -c \"green,cyan\" \"npm run backend\" \"npm run frontend\"",
     "backend": "cd backend && uv run python run.py",
     "frontend": "cd frontend && npm run dev",
-    "build": "cd frontend && npm run build"
+    "build": "cd frontend && npm run build",
+    "stack:pull": "docker compose --env-file .env -f docker-compose.yml -f docker-compose.local-zep.yml pull zep zep-db graphiti neo4j",
+    "stack:up": "docker compose --env-file .env -f docker-compose.yml -f docker-compose.local-zep.yml up --build -d",
+    "stack:down": "docker compose --env-file .env -f docker-compose.yml -f docker-compose.local-zep.yml down",
+    "stack:logs": "docker compose --env-file .env -f docker-compose.yml -f docker-compose.local-zep.yml logs -f",
+    "stack:ps": "docker compose --env-file .env -f docker-compose.yml -f docker-compose.local-zep.yml ps"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

@@ -124,7 +124,18 @@ LLM_MODEL_NAME=qwen-plus
 
 # Zep Cloud Configuration
 # Free monthly quota is sufficient for simple usage: https://app.getzep.com/
-ZEP_API_KEY=your_zep_api_key
+# ZEP_API_KEY=your_zep_cloud_api_key
+
+# Zep Local / Legacy Configuration (self-hosted)
+# Match the same api_secret used in legacy/zep.yaml
+# ZEP_MODE=local
+# ZEP_API_URL=http://localhost:8000
+# ZEP_API_SECRET=your_local_zep_api_secret
+# OPENAI_API_KEY=your_openai_api_key_for_graphiti
+# GRAPHITI_MODEL_NAME=gpt-4o-mini
+
+# Choose one:
+ZEP_API_KEY=
 ```
 
 #### 2. Install Dependencies
@@ -150,6 +161,28 @@ npm run setup:backend
 # Start both frontend and backend (run from project root)
 npm run dev
 ```
+
+#### 3.1 Start Full Local Stack (MiroFish + local Zep)
+
+```bash
+npm run stack:up
+```
+
+Before running this command, make sure `.env` includes `OPENAI_API_KEY`.
+The Compose stack already injects the local Zep URL and shared dev secret automatically.
+If your LLM runs on the host machine, use `http://host.docker.internal:...` instead of `http://127.0.0.1:...` in `LLM_BASE_URL`.
+
+Useful follow-ups:
+
+```bash
+npm run stack:pull
+npm run stack:ps
+npm run stack:logs
+npm run stack:down
+```
+
+If a large image download times out, rerun `npm run stack:pull` or `npm run stack:up`.
+Docker will usually resume the partially downloaded layers.
 
 **Service URLs:**
 - Frontend: `http://localhost:3000`

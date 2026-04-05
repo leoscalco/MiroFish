@@ -4,11 +4,14 @@ LLM客户端封装
 """
 
 import json
+import logging
 import re
 from typing import Optional, Dict, Any, List
 from openai import OpenAI
 
 from ..config import Config
+
+logger = logging.getLogger(__name__)
 
 
 class LLMClient:
@@ -90,14 +93,69 @@ class LLMClient:
             max_tokens=max_tokens,
             response_format={"type": "json_object"}
         )
-        # 清理markdown代码块标记
+        try:
+            return self._parse_json_response(response)
+        except json.JSONDecodeError:
+            logger.warning("LLM ignored JSON mode, attempting repair pass")
+
+        repaired_response = self._repair_json_response(
+            messages=messages,
+            invalid_response=response,
+            max_tokens=max_tokens,
+        )
+
+        try:
+            return self._parse_json_response(repaired_response)
+        except json.JSONDecodeError as exc:
+            cleaned_original = self._clean_json_candidate(response)
+            cleaned_repaired = self._clean_json_candidate(repaired_response)
+            raise ValueError(
+                "LLM返回的JSON格式无效: "
+                f"{cleaned_original}\n\n[repair_attempt]\n{cleaned_repaired}"
+            ) from exc
+
+    @staticmethod
+    def _clean_json_candidate(response: str) -> str:
         cleaned_response = response.strip()
         cleaned_response = re.sub(r'^```(?:json)?\s*\n?', '', cleaned_response, flags=re.IGNORECASE)
         cleaned_response = re.sub(r'\n?```\s*$', '', cleaned_response)
-        cleaned_response = cleaned_response.strip()
+        return cleaned_response.strip()
 
-        try:
-            return json.loads(cleaned_response)
-        except json.JSONDecodeError:
-            raise ValueError(f"LLM返回的JSON格式无效: {cleaned_response}")
+    def _parse_json_response(self, response: str) -> Dict[str, Any]:
+        cleaned_response = self._clean_json_candidate(response)
+        return json.loads(cleaned_response)
 
+    def _repair_json_response(
+        self,
+        messages: List[Dict[str, str]],
+        invalid_response: str,
+        max_tokens: int,
+    ) -> str:
+        repair_messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You repair invalid model outputs into strict valid JSON. "
+                    "Return only a JSON object, with no markdown fences or commentary. "
+                    "Follow the original schema and instructions exactly."
+                ),
+            },
+            *messages,
+            {
+                "role": "assistant",
+                "content": invalid_response[:12000],
+            },
+            {
+                "role": "user",
+                "content": (
+                    "Your previous answer was not valid JSON. Rewrite it as a valid JSON object only. "
+                    "Do not explain. Do not use markdown. Output JSON only."
+                ),
+            },
+        ]
+        return self.chat(
+            messages=repair_messages,
+            temperature=0.0,
+            max_tokens=max_tokens,
+            response_format={"type": "json_object"},
+        )

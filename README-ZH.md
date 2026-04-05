@@ -124,7 +124,18 @@ LLM_MODEL_NAME=qwen-plus
 
 # Zep Cloud 配置
 # 每月免费额度即可支撑简单使用：https://app.getzep.com/
-ZEP_API_KEY=your_zep_api_key
+# ZEP_API_KEY=your_zep_cloud_api_key
+
+# Zep Local / Legacy 配置（自托管）
+# 这里的密钥要与 legacy/zep.yaml 中的 api_secret 保持一致
+# ZEP_MODE=local
+# ZEP_API_URL=http://localhost:8000
+# ZEP_API_SECRET=your_local_zep_api_secret
+# OPENAI_API_KEY=your_openai_api_key_for_graphiti
+# GRAPHITI_MODEL_NAME=gpt-4o-mini
+
+# 二选一：
+ZEP_API_KEY=
 ```
 
 #### 2. 安装依赖
@@ -150,6 +161,28 @@ npm run setup:backend
 # 同时启动前后端（在项目根目录执行）
 npm run dev
 ```
+
+#### 3.1 一键启动完整本地栈（MiroFish + 本地 Zep）
+
+```bash
+npm run stack:up
+```
+
+执行前请确保 `.env` 中包含 `OPENAI_API_KEY`。
+这个 Compose 栈会自动注入本地 Zep 地址和共享开发密钥。
+如果你的 LLM 跑在宿主机上，请把 `LLM_BASE_URL` 从 `http://127.0.0.1:...` 改成 `http://host.docker.internal:...`。
+
+常用命令：
+
+```bash
+npm run stack:pull
+npm run stack:ps
+npm run stack:logs
+npm run stack:down
+```
+
+如果大镜像拉取超时，直接重新执行 `npm run stack:pull` 或 `npm run stack:up` 即可。
+Docker 通常会继续复用已经下载的层。
 
 **服务地址：**
 - 前端：`http://localhost:3000`

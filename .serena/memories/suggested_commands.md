@@ -1,0 +1,11 @@
+# Suggested Commands
+- `node -v && npm -v && python3 --version && uv --version` — verify toolchain.
+- `npm run setup` — install root and frontend Node dependencies.
+- `npm run setup:backend` — sync backend Python dependencies with uv.
+- `npm run setup:all` — run both setup steps.
+- `npm run dev` — start frontend and backend together.
+- `npm run backend` — start backend only.
+- `npm run frontend` — start frontend only.
+- `cd backend && uv run python run.py` — direct backend entrypoint.
+- `docker compose up -d` — start via Docker.
+- Useful Darwin shell commands: `ls`, `pwd`, `cd`, `rg`, `sed -n`, `find`, `git status`.

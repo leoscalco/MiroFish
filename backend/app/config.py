@@ -33,7 +33,18 @@ class Config:
     LLM_MODEL_NAME = os.environ.get('LLM_MODEL_NAME', 'gpt-4o-mini')
     
     # Zep配置
-    ZEP_API_KEY = os.environ.get('ZEP_API_KEY')
+    # Cloud:
+    #   - ZEP_API_KEY=<cloud_api_key>
+    # Local/Legacy:
+    #   - ZEP_MODE=local
+    #   - ZEP_API_URL=http://localhost:8000
+    #   - ZEP_API_SECRET=<same_value_as_legacy_zep_yaml_api_secret>
+    ZEP_MODE = os.environ.get('ZEP_MODE', 'cloud').strip().lower()
+    ZEP_API_URL = (
+        os.environ.get('ZEP_API_URL')
+        or ('http://localhost:8000' if ZEP_MODE == 'local' else None)
+    )
+    ZEP_API_KEY = os.environ.get('ZEP_API_KEY') or os.environ.get('ZEP_API_SECRET')
     
     # 文件上传配置
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50MB
@@ -62,14 +73,29 @@ class Config:
     REPORT_AGENT_MAX_TOOL_CALLS = int(os.environ.get('REPORT_AGENT_MAX_TOOL_CALLS', '5'))
     REPORT_AGENT_MAX_REFLECTION_ROUNDS = int(os.environ.get('REPORT_AGENT_MAX_REFLECTION_ROUNDS', '2'))
     REPORT_AGENT_TEMPERATURE = float(os.environ.get('REPORT_AGENT_TEMPERATURE', '0.5'))
-    
+
+    @classmethod
+    def has_zep_config(cls) -> bool:
+        """是否已配置Zep凭据（Cloud或Local）"""
+        return bool(cls.ZEP_API_KEY)
+
+    @classmethod
+    def get_zep_base_url(cls) -> str | None:
+        """返回SDK可直接使用的Zep base_url。"""
+        if not cls.ZEP_API_URL:
+            return None
+
+        normalized = cls.ZEP_API_URL.rstrip('/')
+        if normalized.endswith('/api/v2'):
+            return normalized
+        return f"{normalized}/api/v2"
+
     @classmethod
     def validate(cls):
         """验证必要配置"""
         errors = []
         if not cls.LLM_API_KEY:
             errors.append("LLM_API_KEY 未配置")
-        if not cls.ZEP_API_KEY:
-            errors.append("ZEP_API_KEY 未配置")
+        if not cls.has_zep_config():
+            errors.append("ZEP_API_KEY/ZEP_API_SECRET 未配置")
         return errors
-
